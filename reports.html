@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Report Portal — SDM Analytics LLC</title>
+  <style>
+    :root {
+      --bg-primary: #060d1a; --bg-secondary: #0b162c; --bg-card: #0f1e3a;
+      --border-subtle: rgba(148, 163, 184, 0.18); --border-gold: rgba(212, 175, 55, 0.45);
+      --text-primary: #f8fafc; --text-secondary: #cbd5e1; --text-muted: #94a3b8;
+      --accent-gold: #d4af37; --accent-cyan: #38bdf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --font-mono: "SFMono-Regular", Consolas, Menlo, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-sans); line-height: 1.65; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(6, 13, 26, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .nav-wrap {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 0.7rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand-link { display: inline-flex; align-items: center; text-decoration: none; }
+    nav ul {
+      display: flex;
+      list-style: none;
+      gap: 1.5rem;
+      align-items: center;
+    }
+    nav a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 0.35rem 0.15rem;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+    nav a:hover { color: #d4af37; }
+    nav a.active-nav {
+      color: #fde047;
+      font-weight: 700;
+      border-bottom: 2px solid #d4af37;
+    }
+    .nav-cta {
+      background: linear-gradient(135deg, #fde047, #d4af37);
+      color: #060d1a !important;
+      font-weight: 700 !important;
+      padding: 0.48rem 1rem !important;
+      border-radius: 6px;
+      border-bottom: none !important;
+      font-size: 0.83rem !important;
+    }
+    @media (max-width: 820px) {
+      .nav-wrap { flex-direction: column; align-items: flex-start; }
+      nav ul { flex-wrap: wrap; gap: 0.9rem; }
+    }
+
+    .workspace { padding: 3rem 1.5rem 4.5rem; }
+    .container { max-width: 1260px; margin: 0 auto; }
+    .reader-grid { display: grid; grid-template-columns: 350px 1fr; gap: 1.75rem; align-items: start; margin-top: 1.5rem; }
+    .report-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 9px; padding: 1.1rem; margin-bottom: 0.85rem; cursor: pointer; }
+    .report-item.active { border-color: var(--accent-gold); background: #132548; }
+    .report-code { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent-cyan); }
+    .report-item h3 { font-family: var(--font-serif); font-size: 1rem; margin: 0.35rem 0; }
+    .viewer-shell { background: var(--bg-secondary); border: 1px solid var(--border-gold); border-radius: 12px; overflow: hidden; }
+    .viewer-toolbar { background: #091326; padding: 0.85rem 1.2rem; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+    .ctrl-btn { background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-subtle); padding: 0.35rem 0.75rem; border-radius: 5px; font-family: var(--font-mono); font-size: 0.75rem; cursor: pointer; }
+    .ctrl-btn-print { border-color: rgba(56,189,248,0.45); color: var(--accent-cyan); }
+    .paper-stage { padding: 2rem; background: #0a1428; display: flex; flex-direction: column; align-items: center; }
+    .paper-sheet { width: 100%; max-width: 780px; min-height: 620px; background: #ffffff; color: #1e293b; padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+    .sheet-header { border-bottom: 2px solid #d4af37; padding-bottom: 0.8rem; margin-bottom: 1.4rem; display: flex; justify-content: space-between; }
+    .sheet-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.84rem; }
+    .sheet-table th { background: #091326; color: #ffffff; text-align: left; padding: 0.5rem 0.7rem; }
+    .sheet-table td { border: 1px solid #cbd5e1; padding: 0.5rem 0.7rem; }
+    .sheet-callout { background: #f8fafc; border-left: 4px solid #091326; padding: 0.85rem 1rem; font-family: var(--font-mono); font-size: 0.82rem; margin: 1rem 0; }
+    .sheet-footer { border-top: 1px solid #cbd5e1; padding-top: 0.7rem; margin-top: 1.5rem; display: flex; justify-content: space-between; font-size: 0.74rem; color: #64748b; font-family: var(--font-mono); }
+    #print-all-container { display: none; }
+    footer { background: #040914; padding: 2.5rem 1.5rem; font-size: 0.8rem; color: var(--text-muted); }
+    .footer-wrap { max-width: 1260px; margin: 0 auto; }
+    @media print {
+      @page { size: letter portrait; margin: 0.55in; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      header, .catalog-list, .viewer-toolbar, footer, .page-head { display: none !important; }
+      .workspace, .container, .reader-grid, .viewer-shell, .paper-stage { display: block !important; padding: 0 !important; background: #ffffff !important; border: none !important; }
+      body.print-full-mode #paper-sheet { display: none !important; }
+      body.print-full-mode #print-all-container { display: block !important; }
+      .paper-sheet { min-height: 9.2in !important; padding: 0.1in !important; page-break-after: always; }
+      .paper-sheet:last-child { page-break-after: auto; }
+    }
+    @media (max-width: 980px) { .reader-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <a href="index.html" class="brand-link" aria-label="SDM Analytics LLC">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 88" width="242" height="49" role="img">
+          <defs>
+            <clipPath id="sdm-crest">
+              <circle cx="44" cy="44" r="38.7" />
+            </clipPath>
+            <linearGradient id="sdm-gold" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FDE047" />
+              <stop offset="50%" stop-color="#D4AF37" />
+              <stop offset="100%" stop-color="#B45309" />
+            </linearGradient>
+          </defs>
+          <g transform="translate(2, 0)">
+            <circle cx="44" cy="44" r="42.3" fill="#091326" stroke="url(#sdm-gold)" stroke-width="2.4" />
+            <circle cx="44" cy="44" r="38.7" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-opacity="0.9" />
+            <g clip-path="url(#sdm-crest)">
+              <polygon points="13,44 28,28 50,24 75,23 75,65 50,64 28,60 13,44" fill="#1E3A8A" fill-opacity="0.48" />
+              <polygon points="13,44 28,36 50,34 75,33.5 75,54.5 50,54 28,52 13,44" fill="#0284C7" fill-opacity="0.38" />
+              <line x1="13" y1="44" x2="75" y2="44" stroke="#94A3B8" stroke-width="0.8" stroke-dasharray="2.5,2" />
+              <polyline points="13,62 24,52 36,41 48,47 60,39 75,43" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-opacity="0.65" />
+              <polyline points="13,62 23,58 35,49 47,42 61,45 75,41" fill="none" stroke="#38BDF8" stroke-width="0.9" stroke-opacity="0.55" />
+              <polyline points="13,63 24,53 35,44 47,46 60,42 75,44" fill="none" stroke="url(#sdm-gold)" stroke-width="2.1" stroke-linecap="round" />
+            </g>
+          </g>
+          <line x1="102" y1="16" x2="102" y2="72" stroke="#D4AF37" stroke-width="1.2" stroke-opacity="0.45" />
+          <text x="115" y="39" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="22" font-weight="800" letter-spacing="1.6" fill="#F8FAFC">SDM ANALYTICS</text>
+          <text x="116" y="64" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700" letter-spacing="2.6" fill="#D4AF37">CURVE DYNAMICS</text>
+        </svg>
+      </a>
+
+      <nav aria-label="Primary Site Navigation">
+        <ul>
+          <li><a href="index.html" >Strategy Atlas</a></li>
+          <li><a href="newsletter.html" >Curve Dynamics Newsletter</a></li>
+          <li><a href="reports.html" class="active-nav">Report Portal</a></li>
+          <li><a href="mailto:ssharma.sdm@gmail.com?subject=SDM%20Analytics%20Research%20Inquiry" class="nav-cta">Subscribe / Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <section class="workspace">
+    <div class="container">
+      <div class="page-head">
+        <span style="font-family:var(--font-mono); font-size:0.76rem; color:var(--accent-gold); text-transform:uppercase;">SDM Analytics LLC • Interactive Document Reader</span>
+        <h1 style="font-family:var(--font-serif); font-size:2.1rem; margin-top:0.35rem;">Research Reports &amp; Weekly Dispatches</h1>
+      </div>
+
+      <div class="reader-grid">
+        <div class="catalog-list">
+          <div class="report-item active" data-id="weekly" onclick="selectReport('weekly')">
+            <div class="report-code">ISSUE #49 • SUNDAY DISPATCH</div>
+            <h3>Curve Dynamics: Weekly Yield Curve Radar</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Friday settlement Z-scores across TUF, FYT, and NOB + Monday execution ticket.</p>
+          </div>
+          <div class="report-item" data-id="monograph" onclick="selectReport('monograph')">
+            <div class="report-code">MONOGRAPH • SDM-CD-2026-01</div>
+            <h3>DV01-Weighted Curve Spread Strategy Report</h3>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Complete quantitative specification, CME margin offsets, and exit rules.</p>
+          </div>
+        </div>
+
+        <div class="viewer-shell">
+          <div class="viewer-toolbar">
+            <span id="viewer-title" style="font-family:var(--font-mono); font-size:0.82rem; color:var(--accent-gold); font-weight:700;">ISSUE #49 — CURVE DYNAMICS</span>
+            <div>
+              <button class="ctrl-btn" id="btn-prev" onclick="changePage(-1)">&larr; Prev</button>
+              <span id="page-indicator" style="font-family:var(--font-mono); font-size:0.76rem; padding:0 0.4rem;">Page 1 of 2</span>
+              <button class="ctrl-btn" id="btn-next" onclick="changePage(1)">Next &rarr;</button>
+              <button class="ctrl-btn ctrl-btn-print" onclick="printCurrent()">Print Page</button>
+              <button class="ctrl-btn ctrl-btn-print" onclick="printFull()">Save Full PDF</button>
+            </div>
+          </div>
+          <div class="paper-stage">
+            <div class="paper-sheet" id="paper-sheet"></div>
+            <div id="print-all-container"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-wrap">
+      <p><strong style="color:#f8fafc;">SDM Analytics LLC</strong> • Samir Sharma, Founder &amp; Principal Researcher • <a href="mailto:ssharma.sdm@gmail.com" style="color:#d4af37;">ssharma.sdm@gmail.com</a></p>
+      <p style="margin-top:0.5rem; font-size:0.75rem; color:#64748b;">Regulatory &amp; CFTC Rule 4.41 Disclosure: Impersonal financial research under Investment Advisers Act Section 202(a)(11)(D) &amp; CFTC Rule 4.14(a)(9).</p>
+    </div>
+  </footer>
+
+  <script>
+    const reports = {
+      weekly: {
+        title: "ISSUE #49 — CURVE DYNAMICS WEEKLY DISPATCH",
+        pages: [
+          {
+            meta: "ISSUE #49 • PAGE 1",
+            html: `<h3 style="font-family:Georgia,serif; color:#091326; margin-bottom:0.6rem;">01 • Friday 3:00 PM ET Settlement Curve Radar</h3>
+                   <p style="font-size:0.92rem; margin-bottom:0.8rem;">Following Friday's CBOT settlement, our CTD DV01-weighted spread engine evaluated 60-day rolling slope valuations across 2s5s (TUF), 5s10s (FYT), and 10s30s (NOB).</p>
+                   <table class="sheet-table">
+                     <thead><tr><th>Sector</th><th>CME ICS</th><th>Locked Ratio</th><th>60D Z-Score</th><th>Status</th></tr></thead>
+                     <tbody>
+                       <tr><td><strong>5s10s Note</strong></td><td>FYT</td><td>3 ZF : 2 ZN</td><td><strong>-1.92σ</strong></td><td style="color:#15803d;font-weight:bold;">NEW STEEPENER</td></tr>
+                       <tr><td><strong>10s30s Bond</strong></td><td>NOB</td><td>2 ZN : 1 ZB</td><td>+0.68σ</td><td>Stand Aside</td></tr>
+                       <tr><td><strong>2s5s Note</strong></td><td>TUF</td><td>1 ZT : 1 ZF</td><td>-0.41σ</td><td>Stand Aside</td></tr>
+                     </tbody>
+                   </table>
+                   <div class="sheet-callout"><strong>Monday Globex Execution Ticket:</strong> Buy 5s10s Steepener via FYT (Long 3 ZF / Short 2 ZN). Target: 0.00σ | Hard Stop: -$1,250 | Time Stop: 15 trading days.</div>`
+          },
+          {
+            meta: "ISSUE #49 • PAGE 2",
+            html: `<h3 style="font-family:Georgia,serif; color:#091326; margin-bottom:0.6rem;">02 • Structural Catalysts &amp; Quant Formula</h3>
+                   <p style="font-size:0.92rem; margin-bottom:0.8rem;">Mid-week 2Y/5Y nominal coupon supply creates pre-auction concession favoring 5s10s steepening, supported by elevated CFTC Leveraged Money short duration in 10Y (ZN).</p>
+                   <div class="sheet-callout">dv01_zf = (px_zf * cf_zf * dur_zf * 1000.0) / 10000.0<br/>dv01_zn = (px_zn * cf_zn * dur_zn * 1000.0) / 10000.0<br/>qty_zf  = round((dv01_zn / dv01_zf) * 2)  # Locked ratio: 3 ZF : 2 ZN</div>`
+          }
+        ]
+      },
+      monograph: {
+        title: "MONOGRAPH SDM-CD-2026-01 — STRATEGY REPORT",
+        pages: [
+          {
+            meta: "MONOGRAPH SDM-CD-2026-01 • PAGE 1",
+            html: `<h3 style="font-family:Georgia,serif; color:#091326; margin-bottom:0.6rem;">DV01-Weighted U.S. Treasury Curve Spread Strategy</h3>
+                   <p style="font-size:0.92rem; margin-bottom:0.8rem;">Pairing front and back Treasury futures weighted by CTD modified duration neutralizes parallel rate shocks while unlocking 70%–85% CME inter-commodity margin offsets.</p>
+                   <table class="sheet-table">
+                     <thead><tr><th>Sector</th><th>CME ICS</th><th>Locked Ratio</th><th>Margin Offset</th></tr></thead>
+                     <tbody>
+                       <tr><td>2s5s Note</td><td>TUF</td><td>1 ZT : 1 ZF</td><td>~75%</td></tr>
+                       <tr><td>5s10s Note</td><td>FYT</td><td>3 ZF : 2 ZN</td><td>~80%</td></tr>
+                       <tr><td>10s30s Bond</td><td>NOB</td><td>2 ZN : 1 ZB</td><td>~70%</td></tr>
+                     </tbody>
+                   </table>`
+          },
+          {
+            meta: "MONOGRAPH SDM-CD-2026-01 • PAGE 2",
+            html: `<h3 style="font-family:Georgia,serif; color:#091326; margin-bottom:0.6rem;">Three-Way Quantitative Exit Protocol</h3>
+                   <p style="font-size:0.92rem; margin-bottom:0.8rem;">Every Monday Globex entry is governed by three pre-defined quantitative exit rules:</p>
+                   <div class="sheet-callout">1. Profit Target: 60-day rolling Z-score reverts to 0.00σ.<br/>2. Hard Dollar Stop: Net drawdown reaches -$1,250 per spread unit.<br/>3. Time Stop: 15 trading days elapsed.</div>`
+          }
+        ]
+      }
+    };
+    let curKey = 'weekly', curIdx = 0;
+    function sheetHtml(p, idx, tot) {
+      return `<div><div class="sheet-header"><strong style="font-size:0.76rem;color:#091326;">SDM ANALYTICS LLC // CURVE DYNAMICS</strong><span style="font-family:monospace;font-size:0.74rem;color:#64748b;">${p.meta}</span></div><div>${p.html}</div></div><div class="sheet-footer"><span>Samir Sharma, Founder &amp; Principal Researcher</span><span>ssharma.sdm@gmail.com • Page ${idx+1}/${tot}</span></div>`;
+    }
+    function selectReport(k) {
+      curKey = k; curIdx = 0;
+      document.querySelectorAll('.report-item').forEach(el => el.classList.toggle('active', el.dataset.id === k));
+      render();
+    }
+    function changePage(d) {
+      const tot = reports[curKey].pages.length;
+      if (curIdx + d >= 0 && curIdx + d < tot) { curIdx += d; render(); }
+    }
+    function render() {
+      const rep = reports[curKey], tot = rep.pages.length;
+      document.getElementById('viewer-title').textContent = rep.title;
+      document.getElementById('page-indicator').textContent = `Page ${curIdx+1} of ${tot}`;
+      document.getElementById('btn-prev').disabled = curIdx === 0;
+      document.getElementById('btn-next').disabled = curIdx === tot - 1;
+      document.getElementById('paper-sheet').innerHTML = sheetHtml(rep.pages[curIdx], curIdx, tot);
+    }
+    function printCurrent() { document.body.classList.remove('print-full-mode'); window.print(); }
+    function printFull() {
+      const rep = reports[curKey], tot = rep.pages.length;
+      document.getElementById('print-all-container').innerHTML = rep.pages.map((p, i) => `<div class="paper-sheet">${sheetHtml(p, i, tot)}</div>`).join('');
+      document.body.classList.add('print-full-mode');
+      window.print();
+    }
+    window.addEventListener('afterprint', () => { document.body.classList.remove('print-full-mode'); });
+    render();
+  </script>
+</body>
+</html>
